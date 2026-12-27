@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ACE Pro + Fluidd — the test printer</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:#101014;color:#eee;font-family:Roboto,Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+#aceStrip{flex:none;padding:10px 14px 8px;background:#121218;border-bottom:1px solid #2c2c33}
+.head{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+h1{font-size:24px;margin:0}
+.sw{display:inline-flex;align-items:center;gap:7px;width:64px;height:30px;border-radius:16px;background:#444;border:0;cursor:pointer;color:#fff;font-weight:800;font-size:12px;padding:0 6px;position:relative}
+.sw:after{content:"";position:absolute;right:4px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.15s}
+.sw.on{background:#00a99a;justify-content:flex-start}
+.sw:not(.on){justify-content:flex-end}.sw:not(.on):after{right:auto;left:4px}
+.sw:disabled{opacity:.4;cursor:default}
+.status{color:#c9c9d1;font-size:15px}.status b{color:#fff}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#888;margin-right:6px}
+.dot.g{background:#3ddc68}.dot.r{background:#e5534b}
+.warn{color:#f5b83d;font-weight:700;font-size:14px;margin:5px 0 8px}
+.notconn{display:none;background:#3a1d1d;border:1px solid #8a3a3a;color:#ffb4a8;border-radius:8px;padding:8px 12px;font-weight:700;margin-bottom:8px;font-size:14px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr) 1.15fr;gap:10px}
+.card{background:#1c1c23;border:1px solid #333;border-radius:10px;padding:10px 12px;min-width:0}
+.card.loaded{border:2px solid #00b8a9}
+.card h2{display:inline;font-size:16px;margin:0}
+.pill{float:right;border-radius:12px;padding:3px 10px;font-size:11px;font-weight:800;background:#555;color:#fff}
+.pill.loaded{background:#00a99a}.pill.ready{background:#00796f}.pill.empty{background:#4a4a55}.pill.rfid{background:#00796f}
+.mid{display:flex;align-items:center;gap:10px;margin:9px 0}
+.spool{width:42px;height:42px;flex:none;border-radius:50%;border:3px solid #777;position:relative;background:#555}
+.spool:after{content:"";position:absolute;inset:13px;border-radius:50%;background:#17171c}
+.typecolor{min-width:0}.typecolor b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.setcolor{color:#00d8c8;font-size:13px;cursor:pointer;background:none;border:0;padding:0;font-weight:700}
+.setcolor i{display:inline-block;width:12px;height:12px;border-radius:50%;background:#555;margin-right:5px;vertical-align:-1px}
+select{background:#26262f;color:#fff;border:1px solid #444;border-radius:6px;padding:4px;font-size:13px;max-width:92px}
+.btns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.recal{width:100%;margin-top:6px}
+button.b{background:#26262f;color:#eee;border:1px solid #444;border-radius:7px;padding:8px 2px;font-size:13px;font-weight:700;cursor:pointer}
+button.b:disabled{opacity:.38;cursor:default}
+.dryvals{font-size:19px;font-weight:800;margin:7px 0 2px}
+.small{color:#9aa;font-size:13px}
+.step{display:inline-flex;align-items:center;gap:5px}.step button{width:26px;height:26px;background:#26262f;color:#fff;border:1px solid #444;border-radius:6px;cursor:pointer}
+.drybtns{display:grid;grid-template-columns:1.3fr 1fr;gap:7px;margin-top:8px}
+.start{background:#00b8a9;color:#00332e;border:0;border-radius:7px;padding:9px;font-weight:800;cursor:pointer}
+.stop{background:#26262f;color:#eee;border:1px solid #444;border-radius:7px;padding:9px;font-weight:800;cursor:pointer}
+.start:disabled,.stop:disabled{opacity:.38;cursor:default}
+.slicer{color:#c9c9d1;font-size:13px;margin-top:8px}
+#divider{flex:none;background:#00695f;color:#fff;font-weight:800;font-size:13px;letter-spacing:.4px;padding:5px 14px}
+#fluidd{flex:1;width:100%;border:0;background:#101014;min-height:0}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#26262f;border:1px solid #00b8a9;color:#fff;padding:12px 20px;border-radius:9px;display:none;z-index:9;max-width:90vw}
+@media(max-width:1100px){.cards{grid-template-columns:repeat(2,1fr)}body{overflow:auto}#fluidd{min-height:70vh}}
+@media(max-width:600px){.cards{grid-template-columns:1fr}}
+</style></head><body>
+<section id="aceStrip">
+ <div class="head"><h1>ACE Pro</h1>
+  <button class="sw" id="aceSwitch" disabled aria-label="ACE on off"><span id="onoff">—</span></button>
+  <span class="status"><span class="dot" id="connDot"></span><b id="connVal">Checking…</b>
+  &nbsp;·&nbsp; <span id="tempVal">—</span> &nbsp;·&nbsp; Humidity <span id="humVal">—</span>
+  &nbsp;·&nbsp; Dryer: <span id="dryVal">—</span> &nbsp;·&nbsp; Loaded: <span id="loadedVal">—</span></span>
+ </div>
+ <div class="warn">QIDI Box mode and Box auto-reload must be OFF while ACE is ON.</div>
+ <div class="notconn" id="notConn">ACE not connected — the ACE add-on is not installed or the ACE is not hooked up yet. ACE buttons stay off until it connects. Fluidd below works as normal, including the QIDI Boxes.</div>
+ <div class="cards" id="cards"></div>
+ <div class="slicer">Slicer order:&nbsp; T0 = Slot 1&nbsp;&nbsp; T1 = Slot 2&nbsp;&nbsp; T2 = Slot 3&nbsp;&nbsp; T3 = Slot 4
+ &nbsp;&nbsp; QIDI slicer does not sync ACE colors — set slicer filaments in this order.</div>
+</section>
+<div id="divider">YOUR REAL FLUIDD UNDERNEATH — UNTOUCHED</div>
+<iframe id="fluidd" src="/" title="Fluidd — the test printer"></iframe>
+<div id="toast"></div>
+<input type="color" id="colorPick" style="display:none">
+<script>
+var TYPES=["—","PLA","PETG","ABS","ASA","TPU","PA","PC","HIPS"];
+var PALETTE=[["Red","#E53935"],["Orange","#F57C00"],["Yellow","#FDD835"],["Green","#43A047"],["Blue","#1E6EDC"],["White","#F0F0F0"],["Black","#222222"],["Grey","#757575"]];
+var state={connected:false,enabled:false,loaded:-1,slots:[],dryer:null,temp:null,humidity:null,slotStates:{},calNeeded:{},slotLengths:{}};
+var cfg={temp:45,mins:60};
+var pickSlot=0;
+function $(id){return document.getElementById(id)}
+function toast(m){var t=$("toast");t.textContent=m;t.style.display="block";setTimeout(function(){t.style.display="none"},4200)}
+function hex(c){if(!c||c.length<3)return null;return "#"+c.slice(0,3).map(function(v){return ("0"+(v&255).toString(16)).slice(-2)}).join("").toUpperCase()}
+function nameFor(h){for(var i=0;i<PALETTE.length;i++)if(PALETTE[i][1]===h)return PALETTE[i][0];return h?"Custom":"Not set"}
+function slotData(i){return state.slots[i]||{status:"empty",type:"",color:null}}
+function build(){
+ var s="";
+ for(var i=0;i<4;i++){
+  s+='<div class="card" id="card'+i+'"><h2>T'+i+' · Slot '+(i+1)+'</h2><span class="pill empty" id="pill'+i+'">EMPTY</span>'
+   +'<div class="mid"><div class="spool" id="spool'+i+'"></div><div class="typecolor"><b id="tc'+i+'">—</b>'
+   +'<button class="setcolor" data-pick="'+i+'"><i id="dot'+i+'"></i>Set color ▾</button> '
+   +'<select id="type'+i+'" aria-label="Slot '+(i+1)+' type">'+TYPES.map(function(t){return "<option>"+t+"</option>"}).join("")+'</select></div></div>'
+   +'<div class="small" id="cal'+i+'"></div>'
+   +'<div class="btns"><button class="b" data-act="load" data-slot="'+i+'">Load</button>'
+   +'<button class="b" data-act="unload" data-slot="'+i+'">Unload</button>'
+   +'<button class="b" data-act="eject" data-slot="'+i+'">Eject</button>'
+   +'<button class="b" data-act="set" data-slot="'+i+'">Color</button></div>'
+   +'<button class="b recal" data-act="recalibrate" data-slot="'+i+'">Recalibrate lane</button></div>';
+ }
+ s+='<div class="card"><h2>Dryer</h2><div class="dryvals"><span class="step"><button data-step="temp,-5">−</button><span id="dryTemp">45°C</span><button data-step="temp,5">+</button></span>'
+  +'&nbsp; <span class="step"><button data-step="mins,-15">−</button><span id="dryMins">60 min</span><button data-step="mins,15">+</button></span></div>'
+  +'<div class="small">First Load on each lane calibrates automatically to the hall sensor and remembers that lane length. Recalibrate clears it.</div>'
+  +'<button class="b recal" id="recalAll">Recalibrate all lanes</button>'
+  +'<div class="drybtns"><button class="start" id="dryStart" disabled>Start dryer</button>'
+  +'<button class="stop" id="dryStop" disabled>Stop</button></div></div>';
+ $("cards").innerHTML=s;
+ document.querySelectorAll("[data-pick]").forEach(function(b){b.onclick=function(){pickSlot=+b.dataset.pick;$("colorPick").click()}});
+ document.querySelectorAll("[data-act]").forEach(function(b){b.onclick=function(){act(b.dataset.act,+b.dataset.slot)}});
+ document.querySelectorAll("[data-step]").forEach(function(b){b.onclick=function(){
+  var p=b.dataset.step.split(","),k=p[0],d=+p[1];
+  if(k==="temp")cfg.temp=Math.max(20,Math.min(55,cfg.temp+d));
+  if(k==="mins")cfg.mins=Math.max(15,Math.min(1440,cfg.mins+d));
+  render()}});
+ $("dryStart").onclick=function(){gcode("ACE_DRYER_START TEMP="+cfg.temp+" MINUTES="+cfg.mins,"Start ACE dryer at "+cfg.temp+" °C for "+cfg.mins+" min?")};
+ $("dryStop").onclick=function(){gcode("ACE_DRYER_STOP")};
+ $("recalAll").onclick=function(){if(canAct())gcode("ACE_RECALIBRATE SLOT=0","Recalibrate all lanes? Remembered lengths clear; next Load on each lane calibrates. Filament must be at the ACE gate, not loaded or parked.")};
+}
+function setLocalColor(i,h){var d=slotData(i);d.color=[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];state.slots[i]=d;render()}
+$("colorPick").oninput=function(){setLocalColor(pickSlot,this.value.toUpperCase())};
+function canAct(){return state.connected&&state.enabled}
+function render(){
+ $("connDot").className="dot "+(state.connected?"g":"r");
+ $("connVal").textContent=state.connected?"Connected":"Not connected";
+ $("notConn").style.display=state.connected?"none":"block";
+ $("tempVal").textContent=state.temp==null?"—":state.temp+"°C";
+ $("humVal").textContent=state.humidity==null?"—":state.humidity+"%";
+ var dry=state.dryer||{};
+ $("dryVal").textContent=!state.connected?"—":(dry.status==="drying"?("drying "+(dry.target_temp||"")+"°C"):"stopped");
+ $("loadedVal").textContent=state.loaded>=0?("Slot "+(state.loaded+1)):"None";
+ var sw=$("aceSwitch");sw.disabled=!state.connected;sw.className="sw"+(state.enabled?" on":"");
+ $("onoff").textContent=!state.connected?"—":(state.enabled?"ON":"OFF");
+ if($("dryStart")){$("dryStart").disabled=!canAct();$("dryStop").disabled=!state.connected}
+ for(var i=0;i<4;i++){
+  var d=slotData(i),h=hex(d.color),st=(d.status||"empty").toLowerCase();
+  var rfid=(d.rfid===2||d.rfid==="recognized");
+  var label=state.loaded===i?"LOADED":(rfid&&st==="ready"?"RFID":(st==="ready"?"READY":"EMPTY"));
+  $("card"+i).className="card"+(state.loaded===i?" loaded":"");
+  var pill=$("pill"+i);pill.textContent=label;pill.className="pill "+label.toLowerCase();
+  $("spool"+i).style.background=h||"#555";$("dot"+i).style.background=h||"#555";
+  if(document.activeElement!==$("type"+i))$("type"+i).value=d.type&&TYPES.indexOf(d.type)>=0?d.type:"—";
+  var t=$("type"+i).value;
+  $("tc"+i).textContent=label==="EMPTY"?"—":((t==="—"?"":t+" · ")+nameFor(h));
+  var pos=state.slotStates[String(i+1)]||"at_gate";
+  $("cal"+i).textContent=state.calNeeded[String(i+1)]?"Not calibrated — first Load calibrates":("Calibrated "+(state.slotLengths[String(i+1)]||"?")+" mm · "+pos.replace("_"," "));
+  document.querySelectorAll('[data-slot="'+i+'"][data-act]').forEach(function(b){
+   b.disabled=!canAct()||(b.dataset.act==="recalibrate"?(pos!=="at_gate"):label==="EMPTY")});
+ }
+ if($("dryTemp")){$("dryTemp").textContent=cfg.temp+"°C";$("dryMins").textContent=cfg.mins+" min"}
+ if($("recalAll"))$("recalAll").disabled=!canAct();
+}
+function gcode(script,confirmMsg){
+ if(confirmMsg&&!confirm(confirmMsg))return;
+ fetch("/printer/gcode/script?script="+encodeURIComponent(script),{method:"POST"})
+  .then(function(r){if(!r.ok)throw new Error(r.status);toast("Sent: "+script);setTimeout(poll,600)})
+  .catch(function(e){toast("Command failed ("+e.message+"): "+script)});
+}
+function act(a,i){
+ if(!canAct())return;
+ if(a==="load")gcode("ACE_LOAD SLOT="+(i+1),"Load ACE slot "+(i+1)+"? ACE loads it, then QIDI heats/docks/purges. First load calibrates automatically.");
+ if(a==="unload")gcode("ACE_UNLOAD SLOT="+(i+1),"Unload ACE slot "+(i+1)+"? QIDI cuts/heats/purges, then ACE retracts and parks it.");
+ if(a==="recalibrate")gcode("ACE_RECALIBRATE SLOT="+(i+1),"Recalibrate lane "+(i+1)+"? Remembered length clears; next Load calibrates. Filament must be at the ACE gate.");
+ if(a==="eject")gcode("ACE_EJECT SLOT="+(i+1),"Eject ACE slot "+(i+1)+"?");
+ if(a==="set"){var h=hex(slotData(i).color),t=$("type"+i).value;
+  if(!h||t==="—"){toast("Pick a type and a color first.");return}
+  gcode("ACE_SET_SLOT SLOT="+(i+1)+" TYPE="+t+" COLOR="+h.slice(1));}
+}
+$("aceSwitch").onclick=function(){if(!state.connected)return;
+ gcode(state.enabled?"ACE_OFF":"ACE_ON",state.enabled?null:"Turn ACE mode ON? QIDI Box mode and auto-reload must be OFF.")};
+function applyAce(a){
+ state.connected=!!(a&&a.connected);state.enabled=!!(a&&a.enabled);
+ state.loaded=(a&&typeof a.loaded_slot==="number")?a.loaded_slot:-1;
+ state.slots=(a&&a.slots)||[];state.dryer=a?a.dryer:null;
+ state.temp=a?a.temp:null;state.humidity=a?a.humidity:null;state.slotStates=(a&&a.slot_states)||{};state.calNeeded=(a&&a.calibration_needed)||{};state.slotLengths=(a&&a.slot_lengths)||{};render();
+}
+function poll(){
+ if(location.search.indexOf("demo=1")>=0)return;
+ fetch("/printer/objects/query?ace&print_stats").then(function(r){return r.json()})
+ .then(function(j){var st=(j.result||{}).status||{};applyAce(st.ace||null)})
+ .catch(function(){applyAce(null)});
+}
+build();
+if(location.search.indexOf("demo=1")>=0){
+ applyAce({connected:true,enabled:true,loaded_slot:0,temp:26,humidity:18,dryer:{status:"stop"},slot_states:{"1":"loaded","2":"at_gate","3":"parked","4":"at_gate"},calibration_needed:{"1":false,"2":true,"3":false,"4":true},slot_lengths:{"1":1100,"3":1175},
+  slots:[{status:"ready",type:"PLA",color:[229,57,53]},{status:"ready",type:"PLA",color:[30,110,220]},
+         {status:"ready",type:"PLA",color:[240,240,240],rfid:2},{status:"empty",type:"",color:null}]});
+}else{poll();setInterval(poll,2000)}
+</script></body></html>
