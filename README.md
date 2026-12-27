@@ -23,7 +23,8 @@ the first loads and the first print.
   add-on.
 - A USB connection from the ACE Pro to the printer. Connecting
   through the QIDI USB adapter works; a free printer USB port also
-  works.
+  works. See [ADAPTER.md](ADAPTER.md) for the adapter/connection
+  build, what is proven, and the ACE 2 Pro research notes.
 - Filament tubes from the ACE outlets to the printer's filament
   adapter/hub, and from there to the toolhead.
 - SSH access to the printer, and the printer idle (never install,
@@ -247,7 +248,8 @@ Box mode back on.
 ## Known limits
 
 - ACE Pro (first generation) only. ACE 2 Pro is not supported by
-  this add-on.
+  this add-on; its RS-485 connection is still research — see
+  [ADAPTER.md](ADAPTER.md).
 - Manual type/color for non-RFID spools: `ACE_SET_SLOT` sends the
   pick to the ACE, but on the tested firmware it did not stick.
   RFID-detected spools display correctly.
@@ -268,3 +270,5 @@ Box mode back on.
   printer.
 - `test_mock.py` — offline mock tests for the driver logic
   (`python3 test_mock.py`, no printer needed).
+- `ADAPTER.md` — adapter/connection build: proven USB route, QIDI
+  USB adapter board findings, safety rules, ACE 2 Pro research.
