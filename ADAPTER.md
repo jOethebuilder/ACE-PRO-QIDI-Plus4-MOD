@@ -4,6 +4,10 @@ How the ACE connects to the QIDI Plus 4 in this mod, what is
 proven, and what is still research. Read this before wiring
 anything.
 
+**[ACE Pro Test Cable Guide (PDF)](ACE_Pro_Test_Cable_Guide.pdf)**
+— parts list, wiring, and meter tests for hooking up the
+adapter cable.
+
 ## Proven route: ACE Pro (gen 1) by USB
 
 This is the connection the working two-color print used:

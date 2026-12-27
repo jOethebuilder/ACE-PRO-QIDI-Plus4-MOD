@@ -23,8 +23,9 @@ the first loads and the first print.
   add-on.
 - A USB connection from the ACE Pro to the printer. Connecting
   through the QIDI USB adapter works; a free printer USB port also
-  works. See [ADAPTER.md](ADAPTER.md) for the adapter/connection
-  build, what is proven, and the ACE 2 Pro research notes.
+  works. See [ADAPTER.md](ADAPTER.md) and the
+  [ACE Pro Test Cable Guide (PDF)](ACE_Pro_Test_Cable_Guide.pdf)
+  for how to hook it up.
 - Filament tubes from the ACE outlets to the printer's filament
   adapter/hub, and from there to the toolhead.
 - SSH access to the printer, and the printer idle (never install,
@@ -272,3 +273,5 @@ Box mode back on.
   (`python3 test_mock.py`, no printer needed).
 - `ADAPTER.md` — adapter/connection build: proven USB route, QIDI
   USB adapter board findings, safety rules, ACE 2 Pro research.
+- `ACE_Pro_Test_Cable_Guide.pdf` — cable guide PDF: parts list,
+  wiring, and meter tests for hooking up the adapter cable.
