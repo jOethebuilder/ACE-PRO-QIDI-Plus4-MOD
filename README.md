@@ -15,9 +15,22 @@ ACE Pro connected through the QIDI USB adapter. This is still a
 hobby add-on: install it supervised, keep your backups, and watch
 the first loads and the first print.
 
-## Easy install (one zip)
+## Download — Release 1.0.1 (one zip)
 
-Download the one zip, SSH in, run `./install.sh`. Full plain steps: [INSTALL.md](INSTALL.md). Cable hookup PDF and adapter docs are kept: [ACE_Pro_Test_Cable_Guide.pdf](ACE_Pro_Test_Cable_Guide.pdf), [ADAPTER.md](ADAPTER.md).
+**[Download ACE-PRO-QIDI-Plus4-MOD.zip (Release 1.0.1)](https://github.com/jOethebuilder/ACE-PRO-QIDI-Plus4-MOD/releases/download/v1.0.1/ACE-PRO-QIDI-Plus4-MOD.zip)**
+
+One zip. Copy it to the printer, SSH in, unzip, run `./install.sh`:
+
+```sh
+scp ACE-PRO-QIDI-Plus4-MOD.zip mks@<printer-ip>:~/
+ssh mks@<printer-ip>
+unzip -o ACE-PRO-QIDI-Plus4-MOD.zip
+cd ACE-PRO-QIDI-Plus4-MOD
+chmod +x install.sh remove.sh
+./install.sh
+```
+
+Full plain steps, what the installer does, and remove/rollback: [INSTALL.md](INSTALL.md). Cable hookup PDF and adapter docs are kept unchanged: [ACE_Pro_Test_Cable_Guide.pdf](ACE_Pro_Test_Cable_Guide.pdf), [ADAPTER.md](ADAPTER.md).
 
 ## What you need
 
