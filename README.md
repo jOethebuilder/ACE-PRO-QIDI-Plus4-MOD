@@ -15,6 +15,10 @@ ACE Pro connected through the QIDI USB adapter. This is still a
 hobby add-on: install it supervised, keep your backups, and watch
 the first loads and the first print.
 
+## Easy install (one zip)
+
+Download the one zip, SSH in, run `./install.sh`. Full plain steps: [INSTALL.md](INSTALL.md). Cable hookup PDF and adapter docs are kept: [ACE_Pro_Test_Cable_Guide.pdf](ACE_Pro_Test_Cable_Guide.pdf), [ADAPTER.md](ADAPTER.md).
+
 ## What you need
 
 - QIDI Plus 4 with stock firmware / stock Fluidd.
